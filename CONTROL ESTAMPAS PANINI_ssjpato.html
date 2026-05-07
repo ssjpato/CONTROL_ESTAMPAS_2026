@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Álbum Panini 2026 PRO</title>
+<style>
+body{font-family:Arial;margin:0;background:#eef2f7}
+h1{margin:0;padding:12px;text-align:center;color:#fff;background:linear-gradient(90deg,#0a3d62,#1e90ff)}
+.tabs{display:flex}
+.tab{flex:1;text-align:center;padding:10px;background:#ddd;cursor:pointer}
+.activaTab{background:#0a3d62;color:#fff}
+.topbar{padding:10px}
+input{width:100%;padding:8px;border-radius:8px;border:none}
+button{margin-top:6px;width:100%;padding:8px;border:none;border-radius:8px;background:#2ecc71;color:#fff}
+.grupo{background:#fff;margin:10px;padding:10px;border-radius:12px;border-left:6px solid #1e90ff}
+h2{margin:5px 0}
+h3{display:flex;align-items:center;gap:6px;margin:6px 0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.estampa{position:relative;background:#eaf2f8;border-radius:12px;padding:16px 10px;text-align:center;font-size:14px;min-height:70px;display:flex;align-items:center;justify-content:center}
+.activa{background:#2ecc71;color:#fff}
+.repetida{background:#f39c12;color:#fff}
+.close-btn{position:absolute;top:6px;right:6px;background:red;color:#fff;border-radius:50%;width:24px;height:24px;font-size:14px;display:none;align-items:center;justify-content:center;z-index:2}
+.plus-btn{position:absolute;bottom:6px;left:6px;background:#3498db;color:#fff;border-radius:50%;width:24px;height:24px;font-size:14px;display:none;align-items:center;justify-content:center;z-index:2}
+.estampa.activa .close-btn,.estampa.repetida .close-btn{display:flex}
+.estampa.activa .plus-btn{display:flex}
+.badge{position:absolute;top:6px;left:50%;transform:translateX(-50%);background:black;color:white;font-size:11px;border-radius:6px;padding:2px 6px}
+.barra{width:95%;margin:10px auto;height:18px;background:#ccc;border-radius:10px}
+.progreso{height:100%;background:linear-gradient(90deg,#2ecc71,#27ae60);width:0%;border-radius:10px;text-align:center;color:#fff;font-size:11px}
+.watermark{position:fixed;bottom:8px;right:8px;font-size:12px;opacity:0.6}
+</style>
+</head>
+<body>
+
+<h1 style="display:flex;align-items:center;justify-content:space-between;padding:10px 15px;">
+  <span style="display:flex;align-items:center;gap:8px;">
+    <img src="https://upload.wikimedia.org/wikipedia/en/thumb/9/9e/FIFA_World_Cup_Trophy.svg/32px-FIFA_World_Cup_Trophy.svg.png" style="height:28px;">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/FIFA_Logo_%282010%29.svg/60px-FIFA_Logo_%282010%29.svg.png" style="height:20px;">
+    <strong>Álbum Mundial 2026</strong>
+  </span>
+  <span style="font-size:12px;opacity:0.8;display:flex;align-items:center;gap:5px;">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/a/a5/Instagram_icon.png" style="height:14px;">
+    @ssjpato
+  </span>
+</h1>
+
+<div class="tabs">
+<div class="tab activaTab" onclick="cambiarTab(event,'album')">Álbum</div>
+<div class="tab" onclick="cambiarTab(event,'repetidas')">Repetidas</div>
+</div>
+
+<div class="topbar">
+<input id="buscador" placeholder="Buscar..." oninput="filtrar()">
+<button onclick="toggleFaltantes()" id="btnFaltantes">Mostrar solo faltantes</button>
+</div>
+
+<div class="barra"><div id="barra" class="progreso"></div></div>
+
+<div id="album"></div>
+<div id="repetidas" style="display:none" class="grupo"></div>
+<div class="watermark">@ssjpato</div>
+
+<script>
+
+let flags={MEX:"mx",RSA:"za",KOR:"kr",CZE:"cz",CAN:"ca",BIH:"ba",QAT:"qa",SUI:"ch",BRA:"br",MAR:"ma",HAI:"ht",SCO:"gb-sct",USA:"us",PAR:"py",AUS:"au",TUR:"tr",GER:"de",CUW:"cw",CIV:"ci",ECU:"ec",NED:"nl",JPN:"jp",SWE:"se",TUN:"tn",BEL:"be",EGY:"eg",IRN:"ir",NZL:"nz",ESP:"es",CPV:"cv",KSA:"sa",URU:"uy",FRA:"fr",SEN:"sn",IRQ:"iq",NOR:"no",ARG:"ar",ALG:"dz",AUT:"at",JOR:"jo",POR:"pt",COD:"cd",UZB:"uz",COL:"co",ENG:"gb",CRO:"hr",GHA:"gh",PAN:"pa"};
+
+let grupos={
+"Grupo A":[["MEX","Mexico"],["RSA","South Africa"],["KOR","South Korea"],["CZE","Czech Republic"]],
+"Grupo B":[["CAN","Canada"],["BIH","Bosnia"],["QAT","Qatar"],["SUI","Switzerland"]],
+"Grupo C":[["BRA","Brazil"],["MAR","Morocco"],["HAI","Haiti"],["SCO","Scotland"]],
+"Grupo D":[["USA","USA"],["PAR","Paraguay"],["AUS","Australia"],["TUR","Turkey"]]
+};
+
+let especiales=["00","FWC1","FWC2","FWC3","FWC4","FWC5","FWC6","FWC7","FWC8","FWC9","FWC10","FWC11","FWC12","FWC13","FWC14","FWC15","FWC16","FWC17","FWC18","FWC19"];
+let coca=["CC1","CC2","CC3","CC4","CC5","CC6","CC7","CC8","CC9","CC10","CC11","CC12","CC13","CC14"];
+
+let estado=JSON.parse(localStorage.getItem("estado"))||{};
+let repetidas=JSON.parse(localStorage.getItem("rep"))||{};
+let soloFaltantes=false;
+
+function guardar(){localStorage.setItem("estado",JSON.stringify(estado));localStorage.setItem("rep",JSON.stringify(repetidas));}
+
+function eliminar(id){delete estado[id];delete repetidas[id];document.querySelectorAll('[data-id="'+id+'"]').forEach(e=>e.classList.remove("activa","repetida"));guardar();actualizar();filtrar();}
+
+function toggle(id,div){if(!estado[id]){estado[id]=true;div.classList.add("activa");guardar();actualizar();}}
+
+function crearEstampa(id,label){
+let d=document.createElement("div");d.className="estampa";d.setAttribute("data-id",id);
+let span=document.createElement("span");span.textContent=id+label;d.appendChild(span);
+if(estado[id]) d.classList.add("activa");
+
+d.onclick=()=>toggle(id,d);
+
+let x=document.createElement("div");x.className="close-btn";x.textContent="×";x.onclick=e=>{e.stopPropagation();eliminar(id)};d.appendChild(x);
+
+let plus=document.createElement("div");plus.className="plus-btn";plus.textContent="+";plus.onclick=e=>{e.stopPropagation();repetidas[id]=(repetidas[id]||0)+1;d.classList.add("repetida");guardar();actualizar();};d.appendChild(plus);
+
+let badge=document.createElement("div");badge.className="badge";d.appendChild(badge);
+
+return d;
+}
+
+function crearEquipo(eq,nombre){
+let cont=document.createElement("div");
+let h=document.createElement("h3");
+let img=document.createElement("img");img.src="https://flagcdn.com/24x18/"+flags[eq]+".png";
+h.appendChild(img);h.appendChild(document.createTextNode(" "+nombre+" (0/20)"));
+cont.appendChild(h);
+
+let grid=document.createElement("div");grid.className="grid";
+for(let i=1;i<=20;i++){let label="";if(i===1)label=" (Escudo)";if(i===13)label=" (Foto Oficial)";grid.appendChild(crearEstampa(eq+i,label));}
+cont.appendChild(grid);cont.setAttribute("data-eq",eq);
+return cont;
+}
+
+function actualizar(){
+let total=0,ok=0;
+document.querySelectorAll("[data-eq]").forEach(c=>{
+let eq=c.getAttribute("data-eq"),count=0;
+for(let i=1;i<=20;i++){total++;if(estado[eq+i]){count++;ok++}}
+c.querySelector("h3").lastChild.textContent=" "+c.querySelector("h3").textContent.split(" ").slice(1).join(" ").split(" (")[0]+" ("+count+"/20)";
+});
+let p=Math.round((ok/total)*100)||0;
+document.getElementById("barra").style.width=p+"%";
+document.getElementById("barra").textContent=p+"%";
+
+// badges
+Object.keys(repetidas).forEach(id=>{
+document.querySelectorAll('[data-id="'+id+'"]').forEach(e=>{
+let b=e.querySelector('.badge');if(b)b.textContent="x"+repetidas[id];
+});
+});
+
+let repDiv=document.getElementById("repetidas");repDiv.innerHTML="<h2>Repetidas</h2>";
+for(let id in repetidas){let d=document.createElement("div");d.className="estampa repetida";d.textContent=id+" x"+repetidas[id];repDiv.appendChild(d);} 
+}
+
+function filtrar(){let val=document.getElementById("buscador").value.toUpperCase();document.querySelectorAll(".estampa").forEach(e=>{let id=e.getAttribute("data-id");if(!id)return;let coincide=id.includes(val);let falt=!estado[id];e.style.display=((!soloFaltantes||falt)&&(val==""||coincide))?"block":"none"});}
+
+function toggleFaltantes(){soloFaltantes=!soloFaltantes;document.getElementById("btnFaltantes").textContent=soloFaltantes?"Mostrando faltantes":"Mostrar solo faltantes";filtrar();}
+
+function cambiarTab(e,tab){document.getElementById("album").style.display=tab=="album"?"block":"none";document.getElementById("repetidas").style.display=tab=="repetidas"?"block":"none";document.querySelectorAll(".tab").forEach(t=>t.classList.remove("activaTab"));e.target.classList.add("activaTab");}
+
+function render(){
+let app=document.getElementById("album");
+for(let g in grupos){let div=document.createElement("div");div.className="grupo";let t=document.createElement("h2");t.textContent=g;div.appendChild(t);
+grupos[g].forEach(d=>div.appendChild(crearEquipo(d[0],d[1])));
+app.appendChild(div);} 
+
+let esp=document.createElement("div");esp.className="grupo";esp.innerHTML="<h2>Especiales</h2>";let ge=document.createElement("div");ge.className="grid";especiales.forEach(id=>ge.appendChild(crearEstampa(id,"")));esp.appendChild(ge);app.appendChild(esp);
+
+let cc=document.createElement("div");cc.className="grupo";cc.innerHTML="<h2>Coca-Cola</h2>";let gc=document.createElement("div");gc.className="grid";coca.forEach(id=>gc.appendChild(crearEstampa(id,"")));cc.appendChild(gc);app.appendChild(cc);
+
+actualizar();
+}
+
+render();
+
+</script>
+</body>
+</html>
